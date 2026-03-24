@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#c0392b"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="VK Electrical"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>V.K. Electrical Works</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --red:#c0392b;--red2:#a93226;--bg:#f2f2f7;--card:#fff;
+  --border:#e0e0e0;--text:#1c1c1e;--sub:#6e6e73;--input-h:48px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--red);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:200;box-shadow:0 1px 6px rgba(0,0,0,0.25);}
+.tlogo{width:36px;height:36px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--red);flex-shrink:0;}
+.ttitle{font-size:16px;font-weight:700;line-height:1.2;}
+.tsub{font-size:11px;opacity:0.8;}
+
+/* ── BOTTOM NAV ── */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:flex;z-index:200;box-shadow:0 -1px 8px rgba(0,0,0,0.08);}
+.bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px 10px;border:none;background:none;color:var(--sub);font-size:10px;font-family:inherit;cursor:pointer;transition:color .15s;}
+.bnav-btn.active{color:var(--red);}
+.bnav-btn svg{width:24px;height:24px;stroke-width:1.8;}
+
+/* ── SCROLL AREA ── */
+.pages{height:calc(100vh - 56px - 57px);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.page{display:none;padding:12px 12px 20px;}
+.page.active{display:block;}
+
+/* ── SECTION / CARD ── */
+.section-label{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:0.6px;padding:0 4px;margin:16px 0 6px;}
+.card{background:var(--card);border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:12px;}
+.card-header{padding:14px 14px 0;font-size:15px;font-weight:700;color:var(--text);}
+
+/* ── FORM ELEMENTS ── */
+.field{padding:10px 14px 12px;}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px;font-weight:500;}
+.field input,.field select,.field textarea{
+  width:100%;height:var(--input-h);padding:0 12px;
+  border:1.5px solid var(--border);border-radius:10px;
+  font-size:15px;font-family:inherit;background:#fff;color:var(--text);
+  appearance:none;-webkit-appearance:none;
+}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+.field textarea{height:auto;min-height:80px;padding:12px;resize:none;line-height:1.5;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(192,57,43,0.12);}
+.field input[readonly]{background:#f8f8f8;color:var(--sub);}
+.field input.err,.field select.err{border-color:var(--red);background:#fff8f8;}
+.errmsg{display:none;font-size:12px;color:var(--red);margin-top:4px;}
+.errmsg.show{display:block;}
+
+/* 2-col grid inside card */
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.field-row .field{padding:10px 10px 12px;}
+.field-row .field:first-child{padding-left:14px;}
+.field-row .field:last-child{padding-right:14px;}
+
+/* ── BILL TYPE TOGGLE ── */
+.type-toggle{display:flex;margin:10px 14px 14px;border-radius:10px;overflow:hidden;border:1.5px solid var(--red);}
+.type-btn{flex:1;padding:12px 6px;font-size:13px;font-weight:700;font-family:inherit;border:none;background:#fff;color:var(--red);cursor:pointer;transition:background .15s,color .15s;text-align:center;}
+.type-btn.active{background:var(--red);color:#fff;}
+.type-hint{font-size:12px;color:var(--sub);padding:0 14px 12px;line-height:1.4;}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--input-h);padding:0 20px;border-radius:10px;font-size:15px;font-weight:600;font-family:inherit;border:1.5px solid var(--border);background:#fff;color:var(--text);cursor:pointer;transition:background .15s,transform .1s;}
+.btn:active{transform:scale(0.97);}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red);}
+.btn-red:active{background:var(--red2);}
+.btn-outline{border-color:var(--red);color:var(--red);background:#fff;}
+.btn-ghost{border-color:#ccc;color:#666;}
+.btn-full{width:100%;}
+.btn-sm{height:38px;font-size:13px;padding:0 14px;}
+
+/* ── ADD BUTTON ROW ── */
+.add-btn-wrap{padding:0 14px 14px;}
+
+/* ── LINE ITEMS ── */
+.li-header{display:grid;grid-template-columns:32px 1fr 70px 80px 36px;gap:4px;padding:8px 14px;background:#f8f8f8;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.li-header span{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;}
+.li-header span:nth-child(3){text-align:center;}
+.li-header span:nth-child(4){text-align:right;}
+.li-row{display:grid;grid-template-columns:32px 1fr 70px 80px 36px;gap:4px;padding:10px 14px;border-bottom:1px solid #f0f0f0;align-items:center;}
+.li-row:last-child{border-bottom:none;}
+.li-sno{font-size:13px;color:var(--sub);font-weight:600;}
+.li-name{font-size:14px;font-weight:500;}
+.li-qty{font-size:13px;color:var(--sub);text-align:center;}
+.li-amt{font-size:14px;font-weight:700;color:var(--red);text-align:right;}
+.li-del{width:28px;height:28px;border:1px solid #ffcccc;border-radius:7px;background:#fff;color:var(--red);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+/* ── GRAND TOTAL BAR ── */
+.grand-bar{background:var(--red);margin:0;padding:16px 14px;display:flex;justify-content:space-between;align-items:center;}
+.grand-bar .gl{color:rgba(255,255,255,0.85);font-size:14px;font-weight:600;}
+.grand-bar .gv{color:#fff;font-size:24px;font-weight:800;}
+
+/* ── ACTION BUTTONS ── */
+.action-row{padding:14px;display:flex;flex-direction:column;gap:10px;}
+
+/* ── SAVED BILL CARD ── */
+.saved-card{padding:14px;}
+.saved-row{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
+.saved-name{font-size:15px;font-weight:700;}
+.saved-meta{font-size:12px;color:var(--sub);margin-top:3px;}
+.saved-meta .tag{color:var(--red);font-weight:600;}
+.saved-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+.saved-amt{font-size:18px;font-weight:800;color:var(--red);}
+.saved-actions{display:flex;gap:8px;}
+
+/* ── METRICS ── */
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:0 0 12px;}
+.metric{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 10px;text-align:center;}
+.metric-lbl{font-size:10px;color:var(--sub);text-transform:uppercase;font-weight:600;margin-bottom:4px;}
+.metric-val{font-size:18px;font-weight:800;color:var(--red);}
+
+/* ── RATE LIST ── */
+.rate-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #f5f5f5;}
+.rate-row:last-child{border-bottom:none;}
+.rate-name{font-size:14px;font-weight:500;}
+.rate-detail{font-size:12px;color:var(--sub);margin-top:2px;}
+.rate-price{font-size:15px;font-weight:700;color:var(--red);}
+
+/* ── PREVIEW ── */
+#previewPage{display:none;}
+#previewPage.active{display:block;}
+.preview-actions{padding:14px;display:flex;flex-direction:column;gap:10px;}
+.print-card{background:#fff;border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:12px;}
+.lp-head{padding:16px;border-bottom:3px solid var(--red);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.lp-name{font-size:20px;font-weight:800;color:var(--red);font-family:Georgia,serif;}
+.lp-sub-txt{font-style:italic;font-size:12px;color:#666;margin-top:2px;}
+.lp-addr-txt{font-size:10px;color:#444;text-align:right;line-height:1.7;border-left:1.5px solid #444;padding-left:8px;}
+.bill-content{padding:14px;}
+.bill-heading{font-size:14px;font-weight:800;text-align:center;text-decoration:underline;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;}
+.bill-to-row{display:flex;justify-content:space-between;margin-bottom:12px;}
+.bill-to-row p{font-size:12px;margin:2px 0;}
+.ptable{width:100%;border-collapse:collapse;font-size:12px;}
+.ptable th{background:var(--red);color:#fff;padding:7px 8px;text-align:left;font-weight:700;}
+.ptable th:nth-child(3),.ptable td:nth-child(3){text-align:center;}
+.ptable th:nth-child(4),.ptable th:nth-child(5){text-align:right;}
+.ptable td{padding:6px 8px;border-bottom:1px solid #eee;font-size:12px;}
+.ptable td:nth-child(4),.ptable td:nth-child(5){text-align:right;}
+.ptable tr:nth-child(even) td{background:#fdf5f5;}
+.ptable tfoot td{background:var(--red)!important;color:#fff!important;font-weight:800;font-size:13px;padding:8px;}
+.ptable tfoot td:last-child{text-align:right;}
+.p-notes{padding:10px 14px;font-size:11px;color:#555;border-top:1px solid #eee;line-height:1.7;}
+.p-notes strong{color:#333;}
+.lp-foot{background:var(--red);color:#fff;text-align:center;font-size:10px;padding:8px;font-weight:600;letter-spacing:0.3px;}
+.wm{position:relative;}
+.wm-txt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-20deg);font-size:60px;font-weight:900;color:rgba(192,57,43,0.04);pointer-events:none;letter-spacing:4px;white-space:nowrap;}
+
+/* ── STATUS ── */
+#dlStatus{text-align:center;font-size:13px;font-weight:600;color:var(--red);padding:8px 14px;min-height:24px;}
+
+/* ── INSTALL BANNER ── */
+#installBanner{display:none;background:#fff9e6;border:1px solid #f5c842;border-radius:12px;padding:12px 14px;margin-bottom:12px;align-items:center;gap:10px;}
+#installBanner p{flex:1;font-size:13px;color:#555;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tlogo">VK</div>
+  <div>
+    <div class="ttitle">V.K. Electrical Works</div>
+    <div class="tsub">Billing System</div>
+  </div>
+</div>
+
+<div class="pages" id="scrollArea">
+
+  <!-- ══ NEW BILL PAGE ══ -->
+  <div class="page active" id="page-new">
+
+    <div id="installBanner">
+      <p>📲 <strong>Install app</strong> for quick access!</p>
+      <button class="btn btn-red btn-sm" onclick="installApp()">Install</button>
+    </div>
+
+    <!-- Bill Type -->
+    <div class="section-label">Bill Type</div>
+    <div class="card">
+      <div class="type-toggle">
+        <button class="type-btn active" id="typeQuote" onclick="setBillType('quote',this)">📋 Quotation</button>
+        <button class="type-btn" id="typeBill" onclick="setBillType('bill',this)">🧾 Bill</button>
+      </div>
+      <div class="type-hint" id="typeHint">Will print as <strong>"Electrical Quotation"</strong> — for estimates.</div>
+    </div>
+
+    <!-- Client Details -->
+    <div class="section-label">Client Details</div>
+    <div class="card">
+      <div class="field">
+        <label>Client Name</label>
+        <input id="clientName" type="text" placeholder="e.g. Ramesh Kumar"/>
+      </div>
+      <div class="field">
+        <label>Building / Site Name</label>
+        <input id="siteName" type="text" placeholder="e.g. Sri Nivas Apartments"/>
+      </div>
+      <div class="field">
+        <label>Bill Date</label>
+        <input id="billDate" type="date"/>
+      </div>
+    </div>
+
+    <!-- From Rate Card -->
+    <div class="section-label">Add from Rate Card</div>
+    <div class="card">
+      <div class="field">
+        <label>Service</label>
+        <select id="serviceSelect" onchange="onServiceSelect()"><option value="">-- select service --</option></select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label id="qtyLabel">Qty</label>
+          <input id="serviceQty" type="number" inputmode="decimal" min="0" placeholder="0" oninput="calcRateAmt()"/>
+        </div>
+        <div class="field">
+          <label>Rate (₹)</label>
+          <input id="serviceRate" type="number" inputmode="decimal" min="0" placeholder="auto" oninput="calcRateAmt()"/>
+        </div>
+      </div>
+      <div class="field">
+        <label>Amount (₹)</label>
+        <input id="serviceAmt" type="number" readonly placeholder="auto"/>
+      </div>
+      <div class="add-btn-wrap">
+        <button class="btn btn-red btn-full" onclick="addFromRate()">+ Add to Bill</button>
+      </div>
+    </div>
+
+    <!-- Manual Entry -->
+    <div class="section-label">Manual Entry</div>
+    <div class="card">
+      <div class="field">
+        <label>Service Name <span style="color:var(--red)">*</span></label>
+        <input id="customName" type="text" placeholder="e.g. Earth wiring" oninput="clearErr('customName')"/>
+        <div class="errmsg" id="customName-err">⚠ Service name is required</div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Unit</label>
+          <select id="customUnit">
+            <option value="nos">nos</option>
+            <option value="mts">mts</option>
+            <option value="sqft">sqft</option>
+            <option value="piece">piece</option>
+            <option value="point">point</option>
+            <option value="meter">meter</option>
+            <option value="hour">hour</option>
+            <option value="set">set</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Qty</label>
+          <input id="customQty" type="number" inputmode="decimal" min="0" placeholder="0" oninput="calcManualAmt();clearErr('customQty')"/>
+          <div class="errmsg" id="customQty-err">⚠ Required</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Rate (₹)</label>
+          <input id="customRate" type="number" inputmode="decimal" min="0" placeholder="0" oninput="calcManualAmt();clearErr('customRate')"/>
+          <div class="errmsg" id="customRate-err">⚠ Required</div>
+        </div>
+        <div class="field">
+          <label>Amount (₹)</label>
+          <input id="customAmt" type="number" readonly placeholder="auto"/>
+        </div>
+      </div>
+      <div class="add-btn-wrap">
+        <button class="btn btn-full" style="border-color:#aaa;color:#333;" onclick="addManual()">+ Add to Bill</button>
+      </div>
+    </div>
+
+    <!-- Bill Items -->
+    <div id="lineItemsCard" style="display:none;">
+      <div class="section-label">Bill Items</div>
+      <div class="card" style="margin-bottom:0;border-radius:12px 12px 0 0;">
+        <div class="li-header">
+          <span>#</span><span>Service</span><span style="text-align:center;">Qty</span><span style="text-align:right;">Amt</span><span></span>
+        </div>
+        <div id="lineItems"></div>
+      </div>
+      <div class="grand-bar">
+        <span class="gl">Grand Total</span>
+        <span class="gv" id="grandTotal">₹0</span>
+      </div>
+
+      <!-- Notes -->
+      <div class="section-label" style="margin-top:14px;">Notes (optional)</div>
+      <div class="card">
+        <div class="field">
+          <label>Will be printed on the bill if filled</label>
+          <textarea id="billNotes" placeholder="e.g. Payment within 7 days. Materials as discussed."></textarea>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-red btn-full" onclick="saveBill()">💾 Save Bill</button>
+        <button class="btn btn-outline btn-full" onclick="previewBill()">👁 Preview &amp; Download PDF</button>
+        <button class="btn btn-ghost btn-full" onclick="clearBill()">🗑 Clear All</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ SAVED BILLS PAGE ══ -->
+  <div class="page" id="page-saved">
+    <div class="metrics" id="summaryCards"></div>
+    <div id="billsList"><p style="color:var(--sub);font-size:14px;text-align:center;padding:30px 0;">No bills saved yet.</p></div>
+  </div>
+
+  <!-- ══ RATE CARD PAGE ══ -->
+  <div class="page" id="page-rate">
+    <div class="section-label">Add New Rate</div>
+    <div class="card">
+      <div class="field">
+        <label>Service Name</label>
+        <input id="newRateName" type="text" placeholder="e.g. Fan installation"/>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Unit</label>
+          <select id="newRateUnit">
+            <option>nos</option><option>mts</option><option>sqft</option>
+            <option>piece</option><option>point</option><option>meter</option>
+            <option>hour</option><option>set</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Rate (₹)</label>
+          <input id="newRateValue" type="number" inputmode="decimal" placeholder="0"/>
+        </div>
+      </div>
+      <div class="add-btn-wrap">
+        <button class="btn btn-red btn-full" onclick="addRate()">+ Add Rate</button>
+      </div>
+    </div>
+    <div class="section-label">All Rates</div>
+    <div class="card"><div id="rateList"></div></div>
+  </div>
+
+  <!-- ══ PREVIEW PAGE ══ -->
+  <div class="page" id="page-preview">
+    <div class="preview-actions">
+      <button class="btn btn-red btn-full" onclick="downloadPDF()">⬇ Download PDF</button>
+      <button class="btn btn-ghost btn-full" onclick="closePreview()">✕ Close Preview</button>
+      <div id="dlStatus"></div>
+    </div>
+
+    <div class="print-card" id="printArea">
+      <div class="lp-head">
+        <div>
+          <div class="lp-name">V.K. Electrical Works</div>
+          <div class="lp-sub-txt">Electrical Contractors</div>
+        </div>
+        <div class="lp-addr-txt">1st Cross, Marutha Kutty Nagar,<br/>Ratinapuri, Coimbatore - 641 027.<br/>99947 33033, 94439 37728</div>
+      </div>
+      <div class="bill-content wm">
+        <div class="wm-txt">VKE</div>
+        <div class="bill-heading" id="pv-heading">Electrical Quotation</div>
+        <div class="bill-to-row">
+          <div>
+            <p><strong>To:</strong> <span id="pv-client"></span></p>
+            <p><strong>Site:</strong> <span id="pv-site"></span></p>
+          </div>
+          <div style="text-align:right;">
+            <p><strong>Date:</strong> <span id="pv-date"></span></p>
+          </div>
+        </div>
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th style="width:32px;">#</th>
+              <th>Service</th>
+              <th style="width:55px;">Qty</th>
+              <th style="width:75px;">Rate</th>
+              <th style="width:80px;">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="pv-items"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4" style="font-weight:800;">Grand Total</td>
+              <td id="pv-grand" style="text-align:right;font-weight:800;"></td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="p-notes" id="pv-notes-wrap" style="display:none;">
+          <strong>Notes:</strong><br/><span id="pv-notes"></span>
+        </div>
+      </div>
+      <div class="lp-foot">All kind of House, Industrial Wiring &amp; Annual Electrical Maintenance Contract</div>
+    </div>
+  </div>
+
+</div><!-- /pages -->
+
+<!-- Bottom Nav -->
+<nav class="bnav">
+  <button class="bnav-btn active" id="nav-new" onclick="goPage('new',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+    New Bill
+  </button>
+  <button class="bnav-btn" id="nav-saved" onclick="goPage('saved',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+    Saved
+  </button>
+  <button class="bnav-btn" id="nav-rate" onclick="goPage('rate',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M8 12h8M12 8v8"/></svg>
+    Rates
+  </button>
+</nav>
+
+<script>
+/* ── DATA ── */
+let rates=JSON.parse(localStorage.getItem('vke_rates')||'null')||[
+  {name:"Wiring",unit:"sqft",rate:15},
+  {name:"Bulb fitting",unit:"piece",rate:100},
+  {name:"Switch board",unit:"piece",rate:250},
+  {name:"Fan installation",unit:"piece",rate:350},
+  {name:"DB box wiring",unit:"piece",rate:1500},
+  {name:"Socket installation",unit:"piece",rate:200},
+  {name:"MCB fitting",unit:"piece",rate:150},
+  {name:"Conduit laying",unit:"mts",rate:45},
+];
+let bills=JSON.parse(localStorage.getItem('vke_bills')||'[]');
+let lineItems=[];
+let billCounter=parseInt(localStorage.getItem('vke_counter')||'1');
+let billType='quote';
+
+function saveData(){
+  localStorage.setItem('vke_rates',JSON.stringify(rates));
+  localStorage.setItem('vke_bills',JSON.stringify(bills));
+  localStorage.setItem('vke_counter',String(billCounter));
+}
+function fmt(n){return'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:0});}
+
+/* ── NAVIGATION ── */
+let currentPage='new';
+function goPage(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bnav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('scrollArea').scrollTop=0;
+  currentPage=page;
+  if(page==='saved')renderSaved();
+  if(page==='rate')renderRates();
+}
+
+/* ── BILL TYPE ── */
+function setBillType(type,el){
+  billType=type;
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('typeHint').innerHTML=
+    type==='quote'
+      ?'Will print as <strong>"Electrical Quotation"</strong> — for estimates.'
+      :'Will print as <strong>"Electrical Bill"</strong> — for final payment.';
+}
+
+/* ── DROPDOWN ── */
+function populateDropdown(){
+  const sel=document.getElementById('serviceSelect');
+  sel.innerHTML='<option value="">-- select service --</option>';
+  rates.forEach((r,i)=>sel.innerHTML+=`<option value="${i}">${r.name} (${r.unit}) ₹${r.rate}</option>`);
+}
+function onServiceSelect(){
+  const idx=document.getElementById('serviceSelect').value;
+  if(!idx)return;
+  document.getElementById('qtyLabel').textContent='Qty ('+rates[idx].unit+')';
+  document.getElementById('serviceRate').value=rates[idx].rate;
+  calcRateAmt();
+}
+function calcRateAmt(){
+  const q=parseFloat(document.getElementById('serviceQty').value)||0;
+  const r=parseFloat(document.getElementById('serviceRate').value)||0;
+  document.getElementById('serviceAmt').value=(q&&r)?(q*r).toFixed(0):'';
+}
+function calcManualAmt(){
+  const q=parseFloat(document.getElementById('customQty').value)||0;
+  const r=parseFloat(document.getElementById('customRate').value)||0;
+  document.getElementById('customAmt').value=(q&&r)?(q*r).toFixed(0):'';
+}
+function clearErr(id){
+  document.getElementById(id).classList.remove('err');
+  const e=document.getElementById(id+'-err');if(e)e.classList.remove('show');
+}
+function showErr(id){
+  document.getElementById(id).classList.add('err');
+  const e=document.getElementById(id+'-err');if(e)e.classList.add('show');
+}
+
+/* ── ADD ITEMS ── */
+function addFromRate(){
+  const idx=document.getElementById('serviceSelect').value;
+  if(!idx){alert('Please select a service.');return;}
+  const qty=parseFloat(document.getElementById('serviceQty').value);
+  if(!qty||qty<=0){alert('Enter a valid quantity.');return;}
+  const rate=parseFloat(document.getElementById('serviceRate').value)||rates[idx].rate;
+  lineItems.push({name:rates[idx].name,qty,unit:rates[idx].unit,rate,amount:qty*rate});
+  document.getElementById('serviceQty').value='';
+  document.getElementById('serviceRate').value='';
+  document.getElementById('serviceAmt').value='';
+  document.getElementById('serviceSelect').value='';
+  document.getElementById('qtyLabel').textContent='Qty';
+  renderLines();
+}
+function addManual(){
+  let ok=true;
+  const name=document.getElementById('customName').value.trim();
+  const unit=document.getElementById('customUnit').value;
+  const qty=parseFloat(document.getElementById('customQty').value);
+  const rate=parseFloat(document.getElementById('customRate').value);
+  if(!name){showErr('customName');ok=false;}
+  if(!qty||qty<=0){showErr('customQty');ok=false;}
+  if(!rate||rate<=0){showErr('customRate');ok=false;}
+  if(!ok)return;
+  lineItems.push({name,qty,unit,rate,amount:qty*rate});
+  document.getElementById('customName').value='';
+  document.getElementById('customQty').value='';
+  document.getElementById('customRate').value='';
+  document.getElementById('customAmt').value='';
+  renderLines();
+}
+function renderLines(){
+  const card=document.getElementById('lineItemsCard');
+  const cont=document.getElementById('lineItems');
+  if(!lineItems.length){card.style.display='none';return;}
+  card.style.display='block';
+  cont.innerHTML=lineItems.map((li,i)=>
+    `<div class="li-row">
+      <span class="li-sno">${i+1}</span>
+      <div><div class="li-name">${li.name}</div><div style="font-size:11px;color:var(--sub);">₹${li.rate}/${li.unit}</div></div>
+      <span class="li-qty">${li.qty}<br/><span style="font-size:10px;">${li.unit}</span></span>
+      <span class="li-amt">${fmt(li.amount)}</span>
+      <button class="li-del" onclick="removeLine(${i})">×</button>
+    </div>`).join('');
+  document.getElementById('grandTotal').textContent=fmt(lineItems.reduce((s,l)=>s+l.amount,0));
+}
+function removeLine(i){lineItems.splice(i,1);renderLines();}
+
+/* ── CLEAR ── */
+function clearBill(){
+  lineItems=[];
+  ['clientName','siteName','billNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('billDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('lineItemsCard').style.display='none';
+}
+
+/* ── SAVE ── */
+function saveBill(){
+  if(!document.getElementById('clientName').value.trim()){alert('Enter client name.');return;}
+  if(!lineItems.length){alert('Add at least one service.');return;}
+  const grand=lineItems.reduce((s,l)=>s+l.amount,0);
+  bills.unshift({
+    id:billCounter++,billType,
+    clientName:document.getElementById('clientName').value.trim(),
+    siteName:document.getElementById('siteName').value,
+    billDate:document.getElementById('billDate').value,
+    notes:document.getElementById('billNotes').value.trim(),
+    items:[...lineItems],grand
+  });
+  saveData();
+  alert('Bill saved successfully!');
+}
+
+/* ── PREVIEW ── */
+function previewBill(){
+  if(!document.getElementById('clientName').value.trim()){alert('Enter client name.');return;}
+  if(!lineItems.length){alert('Add at least one service.');return;}
+  fillPreview({
+    billType,
+    clientName:document.getElementById('clientName').value.trim(),
+    siteName:document.getElementById('siteName').value,
+    billDate:document.getElementById('billDate').value,
+    notes:document.getElementById('billNotes').value.trim(),
+    items:lineItems,
+    grand:lineItems.reduce((s,l)=>s+l.amount,0)
+  });
+}
+function fillPreview(b){
+  document.getElementById('pv-heading').textContent=b.billType==='bill'?'Electrical Bill':'Electrical Quotation';
+  document.getElementById('pv-client').textContent=b.clientName||'—';
+  document.getElementById('pv-site').textContent=b.siteName||'—';
+  document.getElementById('pv-date').textContent=b.billDate?new Date(b.billDate).toLocaleDateString('en-IN'):'—';
+  document.getElementById('pv-items').innerHTML=b.items.map((li,i)=>
+    `<tr>
+      <td style="text-align:center;">${i+1}</td>
+      <td>${li.name}</td>
+      <td style="text-align:center;">${li.qty} ${li.unit}</td>
+      <td style="text-align:right;">${Number(li.rate).toLocaleString('en-IN')}</td>
+      <td style="text-align:right;">${Number(li.amount).toLocaleString('en-IN')}</td>
+    </tr>`).join('');
+  document.getElementById('pv-grand').textContent=Number(b.grand).toLocaleString('en-IN');
+  const nw=document.getElementById('pv-notes-wrap');
+  if(b.notes){document.getElementById('pv-notes').textContent=b.notes;nw.style.display='block';}
+  else nw.style.display='none';
+  document.getElementById('dlStatus').textContent='';
+  window._currentBill=b;
+  // switch to preview page without nav highlight
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-preview').classList.add('active');
+  document.getElementById('scrollArea').scrollTop=0;
+}
+function closePreview(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-new').classList.add('active');
+  document.querySelectorAll('.bnav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav-new').classList.add('active');
+  document.getElementById('scrollArea').scrollTop=0;
+}
+
+/* ── PDF ── */
+async function downloadPDF(){
+  const status=document.getElementById('dlStatus');
+  status.textContent='Generating PDF...';
+  try{
+    const el=document.getElementById('printArea');
+    const canvas=await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#fff',logging:false});
+    const imgData=canvas.toDataURL('image/png');
+    const{jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const pw=pdf.internal.pageSize.getWidth();
+    const ph=pdf.internal.pageSize.getHeight();
+    const ih=(canvas.height*pw)/canvas.width;
+    let y=0;
+    if(ih<=ph){pdf.addImage(imgData,'PNG',0,0,pw,ih);}
+    else{let r=ih;while(r>0){pdf.addImage(imgData,'PNG',0,-y,pw,ih);r-=ph;y+=ph;if(r>0)pdf.addPage();}}
+    const b=window._currentBill;
+    const tl=b&&b.billType==='bill'?'Bill':'Quotation';
+    pdf.save('VKE_'+tl+'_'+(b?b.clientName.replace(/\s+/g,'_'):'')+'_'+(b&&b.billDate?b.billDate:'')+'.pdf');
+    status.textContent='✅ PDF downloaded!';
+  }catch(e){status.textContent='❌ Error. Try again.';}
+}
+
+/* ── SAVED ── */
+function renderSaved(){
+  const cont=document.getElementById('billsList');
+  const sc=document.getElementById('summaryCards');
+  if(!bills.length){
+    cont.innerHTML='<p style="color:var(--sub);text-align:center;padding:30px 0;font-size:14px;">No bills saved yet.</p>';
+    sc.innerHTML='';return;
+  }
+  const total=bills.reduce((s,b)=>s+b.grand,0);
+  sc.innerHTML=`
+    <div class="metric"><div class="metric-lbl">Bills</div><div class="metric-val">${bills.length}</div></div>
+    <div class="metric"><div class="metric-lbl">Revenue</div><div class="metric-val">${fmt(total)}</div></div>
+    <div class="metric"><div class="metric-lbl">Average</div><div class="metric-val">${fmt(Math.round(total/bills.length))}</div></div>`;
+  cont.innerHTML=bills.map((b,i)=>
+    `<div class="saved-row">
+      <div class="saved-name">${b.clientName}</div>
+      <div class="saved-meta">${b.siteName||'Site'} · ${b.billDate||''} · <span class="tag">${b.billType==='bill'?'Bill':'Quotation'}</span></div>
+      <div class="saved-bottom">
+        <span class="saved-amt">${fmt(b.grand)}</span>
+        <div class="saved-actions">
+          <button class="btn btn-sm btn-outline" onclick="fillPreview(bills[${i}])">Preview</button>
+          <button class="btn btn-sm" style="border-color:#ffcccc;color:var(--red);" onclick="if(confirm('Delete?')){bills.splice(${i},1);saveData();renderSaved();}">Delete</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+/* ── RATES ── */
+function renderRates(){
+  const cont=document.getElementById('rateList');
+  if(!rates.length){cont.innerHTML='<p style="padding:14px;color:var(--sub);font-size:14px;">No rates added yet.</p>';populateDropdown();return;}
+  cont.innerHTML=rates.map((r,i)=>
+    `<div class="rate-row">
+      <div>
+        <div class="rate-name">${r.name}</div>
+        <div class="rate-detail">${r.unit} · <span class="rate-price">${fmt(r.rate)}/${r.unit}</span></div>
+      </div>
+      <button class="li-del" onclick="rates.splice(${i},1);saveData();renderRates();populateDropdown();">×</button>
+    </div>`).join('');
+  populateDropdown();
+}
+function addRate(){
+  const name=document.getElementById('newRateName').value.trim();
+  const unit=document.getElementById('newRateUnit').value;
+  const rate=parseFloat(document.getElementById('newRateValue').value);
+  if(!name){alert('Enter service name.');return;}
+  if(!rate||rate<=0){alert('Enter valid rate.');return;}
+  rates.push({name,unit,rate});saveData();
+  document.getElementById('newRateName').value='';
+  document.getElementById('newRateValue').value='';
+  renderRates();
+}
+
+/* ── PWA INSTALL ── */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('installBanner').style.display='flex';
+});
+function installApp(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById('installBanner').style.display='none';});}
+}
+window.addEventListener('appinstalled',()=>document.getElementById('installBanner').style.display='none');
+
+/* ── INIT ── */
+document.getElementById('billDate').value=new Date().toISOString().split('T')[0];
+populateDropdown();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
